@@ -7,7 +7,9 @@ import type { DeviceType } from '../settings.js';
 import { BaseAccessory } from './baseAccessory.js';
 
 export class SensorAccessory extends BaseAccessory {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private primaryService: any;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private additionalServices: any[] = [];
 
   constructor(

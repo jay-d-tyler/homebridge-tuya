@@ -1,6 +1,6 @@
 'use strict';
 import { EventEmitter } from 'events';
-import { PLATFORM_NAME, PLUGIN_NAME, TUYA_CATEGORY_MAP, POLLING_CONFIG, } from './settings.js';
+import { PLATFORM_NAME, PLUGIN_NAME, TUYA_API_REGIONS, TUYA_CATEGORY_MAP, POLLING_CONFIG, } from './settings.js';
 import { TuyaApi } from './api/tuyaApi.js';
 import { TuyaMqtt } from './api/tuyaMqtt.js';
 import { LightAccessory } from './accessories/lightAccessory.js';
@@ -22,6 +22,7 @@ export class TuyaPlatform extends EventEmitter {
     tuyaApi;
     tuyaMqtt = null;
     pollingInterval = null;
+    isPolling = false;
     isShuttingDown = false;
     constructor(log, config, api) {
         super();
@@ -31,7 +32,10 @@ export class TuyaPlatform extends EventEmitter {
         this.Service = api.hap.Service;
         this.Characteristic = api.hap.Characteristic;
         this.validateConfig();
+        const appType = config.appType ?? 'smartlife';
+        this.log.info(`Configured for ${appType === 'smartlife' ? 'Smart Life' : 'Tuya Smart'} app (region: ${config.region})`);
         this.log.debug('Tuya platform initialized with config:', {
+            appType,
             region: config.region,
             enableMqtt: config.enableMqtt ?? true,
             pollingInterval: config.pollingInterval ?? POLLING_CONFIG.DEFAULT_INTERVAL,
@@ -62,6 +66,14 @@ export class TuyaPlatform extends EventEmitter {
             if (!this.config[field]) {
                 throw new Error(`Missing required config field: ${String(field)}`);
             }
+        }
+        // Validate region
+        if (!TUYA_API_REGIONS[this.config.region]) {
+            throw new Error(`Invalid region "${this.config.region}". Must be one of: ${Object.keys(TUYA_API_REGIONS).join(', ')}`);
+        }
+        // Validate appType if provided
+        if (this.config.appType && !['smartlife', 'tuyasmart'].includes(this.config.appType)) {
+            throw new Error(`Invalid appType "${this.config.appType}". Must be "smartlife" or "tuyasmart"`);
         }
     }
     /**
@@ -203,14 +215,11 @@ export class TuyaPlatform extends EventEmitter {
      */
     createAccessory(device, deviceType, accessory) {
         // Set up AccessoryInformation service
-        const informationService = accessory.getService(this.Service.AccessoryInformation);
-        if (!informationService) {
+        const informationService = accessory.getService(this.Service.AccessoryInformation) ||
             accessory.addService(this.Service.AccessoryInformation);
-        }
-        accessory
-            .getService(this.Service.AccessoryInformation)
+        informationService
             .setCharacteristic(this.Characteristic.Manufacturer, 'Tuya')
-            .setCharacteristic(this.Characteristic.Model, device.product_name)
+            .setCharacteristic(this.Characteristic.Model, device.product_name || 'Unknown')
             .setCharacteristic(this.Characteristic.SerialNumber, device.id)
             .setCharacteristic(this.Characteristic.FirmwareRevision, '1.0.0');
         // Remove existing services (except AccessoryInformation)
@@ -312,9 +321,10 @@ export class TuyaPlatform extends EventEmitter {
      * Polls all devices for status updates
      */
     async pollDevices() {
-        if (this.isShuttingDown) {
+        if (this.isShuttingDown || this.isPolling) {
             return;
         }
+        this.isPolling = true;
         try {
             const devices = await this.tuyaApi.getDevices();
             for (const device of devices) {
@@ -325,6 +335,9 @@ export class TuyaPlatform extends EventEmitter {
         }
         catch (error) {
             this.log.error('Error polling devices:', error);
+        }
+        finally {
+            this.isPolling = false;
         }
     }
     /**

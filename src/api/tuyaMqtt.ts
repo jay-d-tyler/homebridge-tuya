@@ -194,6 +194,7 @@ export class TuyaMqtt extends EventEmitter {
       }
 
       // Handle nested data structure
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const messageData = (message as any).data || message;
 
       const devId = messageData.devId || messageData.id;

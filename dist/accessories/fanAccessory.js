@@ -1,6 +1,7 @@
 'use strict';
 import { BaseAccessory } from './baseAccessory.js';
 export class FanAccessory extends BaseAccessory {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     service;
     constructor(platform, accessory, device) {
         super(platform, accessory, device);
@@ -25,13 +26,18 @@ export class FanAccessory extends BaseAccessory {
                 ? this.platform.Characteristic.Active.ACTIVE
                 : this.platform.Characteristic.Active.INACTIVE;
         });
-        char.onSet((value) => {
-            const isActive = value === this.platform.Characteristic.Active.ACTIVE;
-            this.platform.tuyaApi.sendCommands(this.device.id, [
-                { code, value: isActive },
-            ]).catch((err) => {
-                this.platform.log.error(`[${this.device.name}] Failed to set fan active: ${err.message}`);
-            });
+        char.onSet(async (value) => {
+            try {
+                const isActive = value === this.platform.Characteristic.Active.ACTIVE;
+                await this.platform.tuyaApi.sendCommands(this.device.id, [
+                    { code, value: isActive },
+                ]);
+            }
+            catch (err) {
+                const message = err instanceof Error ? err.message : String(err);
+                this.platform.log.error(`[${this.device.name}] Failed to set fan active: ${message}`);
+                throw err;
+            }
         });
     }
     setupRotationSpeed() {
@@ -51,14 +57,19 @@ export class FanAccessory extends BaseAccessory {
             // If string enum, map to percentage
             return this.mapSpeedEnumToPercent(value.toString());
         });
-        char.onSet((value) => {
-            // Clamp to 0-100
-            const speed = Math.max(0, Math.min(100, value));
-            this.platform.tuyaApi.sendCommands(this.device.id, [
-                { code, value: speed },
-            ]).catch((err) => {
-                this.platform.log.error(`[${this.device.name}] Failed to set rotation speed: ${err.message}`);
-            });
+        char.onSet(async (value) => {
+            try {
+                // Clamp to 0-100
+                const speed = Math.max(0, Math.min(100, value));
+                await this.platform.tuyaApi.sendCommands(this.device.id, [
+                    { code, value: speed },
+                ]);
+            }
+            catch (err) {
+                const message = err instanceof Error ? err.message : String(err);
+                this.platform.log.error(`[${this.device.name}] Failed to set rotation speed: ${message}`);
+                throw err;
+            }
         });
     }
     setupSwingMode() {
@@ -80,25 +91,19 @@ export class FanAccessory extends BaseAccessory {
                 ? this.platform.Characteristic.SwingMode.SWING_ENABLED
                 : this.platform.Characteristic.SwingMode.SWING_DISABLED;
         });
-        char.onSet((value) => {
-            const isEnabled = value === this.platform.Characteristic.SwingMode.SWING_ENABLED;
-            this.platform.tuyaApi.sendCommands(this.device.id, [
-                { code: swingCode, value: isEnabled },
-            ]).catch((err) => {
-                this.platform.log.error(`[${this.device.name}] Failed to set swing mode: ${err.message}`);
-            });
-        });
-    }
-    /**
-     * Find the first supported code from an array
-     */
-    findSupportedCode(codes) {
-        for (const code of codes) {
-            if (this.getStatusValue(code) !== undefined) {
-                return code;
+        char.onSet(async (value) => {
+            try {
+                const isEnabled = value === this.platform.Characteristic.SwingMode.SWING_ENABLED;
+                await this.platform.tuyaApi.sendCommands(this.device.id, [
+                    { code: swingCode, value: isEnabled },
+                ]);
             }
-        }
-        return undefined;
+            catch (err) {
+                const message = err instanceof Error ? err.message : String(err);
+                this.platform.log.error(`[${this.device.name}] Failed to set swing mode: ${message}`);
+                throw err;
+            }
+        });
     }
     /**
      * Map speed enum values to percentage (0-100)

@@ -21,6 +21,8 @@ export class TuyaApi {
     refreshToken = null;
     tokenExpiry = 0;
     tokenRefreshPromise = null;
+    tokenRefreshRetries = 0;
+    static MAX_TOKEN_REFRESH_RETRIES = 2;
     constructor(accessId, accessSecret, region, userId, logger) {
         this.accessId = accessId;
         this.accessSecret = accessSecret;
@@ -243,14 +245,21 @@ export class TuyaApi {
         catch (error) {
             // Handle 401 Unauthorized - token may have expired, try refresh
             if (axios.isAxiosError(error) && error.response?.status === 401) {
-                this.logger.debug('[TuyaApi] Received 401, attempting token refresh');
+                if (this.tokenRefreshRetries >= TuyaApi.MAX_TOKEN_REFRESH_RETRIES) {
+                    this.logger.error('[TuyaApi] Max token refresh retries exceeded');
+                    this.tokenRefreshRetries = 0;
+                    throw error;
+                }
+                this.tokenRefreshRetries++;
+                this.logger.debug(`[TuyaApi] Received 401, token refresh attempt ${this.tokenRefreshRetries}`);
                 this.accessToken = null;
                 this.refreshToken = null;
                 this.tokenExpiry = 0;
                 try {
                     await this.getToken();
-                    // Retry the request with new token
-                    return this.request(method, path, body);
+                    const result = await this.request(method, path, body);
+                    this.tokenRefreshRetries = 0;
+                    return result;
                 }
                 catch (refreshError) {
                     this.logger.error('[TuyaApi] Token refresh failed, cannot retry request');

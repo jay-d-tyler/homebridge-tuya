@@ -9,10 +9,6 @@ export declare class FanAccessory extends BaseAccessory {
     private setupRotationSpeed;
     private setupSwingMode;
     /**
-     * Find the first supported code from an array
-     */
-    private findSupportedCode;
-    /**
      * Map speed enum values to percentage (0-100)
      */
     private mapSpeedEnumToPercent;

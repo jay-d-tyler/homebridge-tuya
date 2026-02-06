@@ -18,6 +18,8 @@ export declare class TuyaApi {
     private refreshToken;
     private tokenExpiry;
     private tokenRefreshPromise;
+    private tokenRefreshRetries;
+    private static readonly MAX_TOKEN_REFRESH_RETRIES;
     constructor(accessId: string, accessSecret: string, region: string, userId: string, logger?: Logger);
     /**
      * Creates a no-op logger for when no logger is provided

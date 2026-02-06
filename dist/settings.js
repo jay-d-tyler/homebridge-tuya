@@ -1,12 +1,21 @@
 export const PLATFORM_NAME = 'Tuya';
 export const PLUGIN_NAME = '@jay-d-tyler/homebridge-tuya';
 /**
+ * Supported Tuya app platforms.
+ * Smart Life is the most widely used Tuya-based app globally.
+ * Each app operates on the same Tuya Cloud but with separate user/device data.
+ */
+export const APP_SCHEMAS = {
+    smartlife: 'smartlife',
+    tuyasmart: 'tuyasmart',
+};
+/**
  * Tuya Open API base URLs per data center region.
  */
 export const TUYA_API_REGIONS = {
-    cn: 'https://openapi.tuyacn.com',
     us: 'https://openapi.tuyaus.com',
     eu: 'https://openapi.tuyaeu.com',
+    cn: 'https://openapi.tuyacn.com',
     in: 'https://openapi.tuyain.com',
     ueaz: 'https://openapi-ueaz.tuyaus.com',
     weaz: 'https://openapi-weaz.tuyaeu.com',
@@ -15,9 +24,9 @@ export const TUYA_API_REGIONS = {
  * Tuya MQTT broker URLs per data center region.
  */
 export const TUYA_MQTT_REGIONS = {
-    cn: 'wss://mqe.tuyacn.com:8285',
     us: 'wss://mqe.tuyaus.com:8285',
     eu: 'wss://mqe.tuyaeu.com:8285',
+    cn: 'wss://mqe.tuyacn.com:8285',
     in: 'wss://mqe.tuyain.com:8285',
     ueaz: 'wss://mqe-ueaz.tuyaus.com:8285',
     weaz: 'wss://mqe-weaz.tuyaeu.com:8285',

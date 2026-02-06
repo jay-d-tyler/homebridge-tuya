@@ -12,6 +12,7 @@ interface ColourData {
 }
 
 export class LightAccessory extends BaseAccessory {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private service: any;
 
   constructor(

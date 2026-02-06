@@ -27,6 +27,18 @@ export class BaseAccessory {
         return this.statusCache.get(code);
     }
     /**
+     * Find the first supported status code from a list of candidates.
+     * Returns the first code that has a value in the status cache.
+     */
+    findSupportedCode(codes) {
+        for (const code of codes) {
+            if (this.getStatusValue(code) !== undefined) {
+                return code;
+            }
+        }
+        return undefined;
+    }
+    /**
      * Update status cache and handle the update
      */
     updateStatus(statuses) {

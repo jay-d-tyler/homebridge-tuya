@@ -15,6 +15,9 @@ export class TuyaMqtt extends EventEmitter {
     isConnecting = false;
     constructor(config, logger) {
         super();
+        if (!config.url || !config.client_id || !config.username || !config.password) {
+            throw new Error('Invalid MQTT configuration: missing required fields (url, client_id, username, password)');
+        }
         this.config = config;
         this.logger = logger;
     }
@@ -151,6 +154,7 @@ export class TuyaMqtt extends EventEmitter {
                 return;
             }
             // Handle nested data structure
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const messageData = message.data || message;
             const devId = messageData.devId || messageData.id;
             const status = messageData.status;

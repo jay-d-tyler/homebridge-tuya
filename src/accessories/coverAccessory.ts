@@ -6,6 +6,7 @@ import type { TuyaDevice } from '../types.js';
 import { BaseAccessory } from './baseAccessory.js';
 
 export class CoverAccessory extends BaseAccessory {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private service: any;
   private positionCode: string;
   private controlCode: string | undefined;

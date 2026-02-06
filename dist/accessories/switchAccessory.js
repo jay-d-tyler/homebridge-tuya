@@ -1,6 +1,7 @@
 'use strict';
 import { BaseAccessory } from './baseAccessory.js';
 export class SwitchAccessory extends BaseAccessory {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     services = [];
     constructor(platform, accessory, device) {
         super(platform, accessory, device);
@@ -49,12 +50,17 @@ export class SwitchAccessory extends BaseAccessory {
         onChar.onGet(() => {
             return !!this.getStatusValue(code);
         });
-        onChar.onSet((value) => {
-            this.platform.tuyaApi.sendCommands(this.device.id, [
-                { code, value: !!value },
-            ]).catch((err) => {
-                this.platform.log.error(`[${this.device.name}] Failed to set ${code}: ${err.message}`);
-            });
+        onChar.onSet(async (value) => {
+            try {
+                await this.platform.tuyaApi.sendCommands(this.device.id, [
+                    { code, value: !!value },
+                ]);
+            }
+            catch (err) {
+                const message = err instanceof Error ? err.message : String(err);
+                this.platform.log.error(`[${this.device.name}] Failed to set ${code}: ${message}`);
+                throw err;
+            }
         });
         this.services.push(service);
     }
@@ -78,12 +84,17 @@ export class SwitchAccessory extends BaseAccessory {
             onChar.onGet(() => {
                 return !!this.getStatusValue(code);
             });
-            onChar.onSet((value) => {
-                this.platform.tuyaApi.sendCommands(this.device.id, [
-                    { code, value: !!value },
-                ]).catch((err) => {
-                    this.platform.log.error(`[${this.device.name}] Failed to set ${code}: ${err.message}`);
-                });
+            onChar.onSet(async (value) => {
+                try {
+                    await this.platform.tuyaApi.sendCommands(this.device.id, [
+                        { code, value: !!value },
+                    ]);
+                }
+                catch (err) {
+                    const message = err instanceof Error ? err.message : String(err);
+                    this.platform.log.error(`[${this.device.name}] Failed to set ${code}: ${message}`);
+                    throw err;
+                }
             });
             this.services.push(service);
         }

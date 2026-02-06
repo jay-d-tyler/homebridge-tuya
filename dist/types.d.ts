@@ -1,5 +1,5 @@
 import type { PlatformConfig } from 'homebridge';
-import type { DeviceType } from './settings.js';
+import type { AppType, DeviceType } from './settings.js';
 /**
  * Plugin configuration as defined in config.schema.json.
  */
@@ -8,6 +8,7 @@ export interface TuyaSmartPlatformConfig extends PlatformConfig {
     accessSecret: string;
     region: string;
     userId: string;
+    appType?: AppType;
     pollingInterval?: number;
     enableMqtt?: boolean;
     debug?: boolean;

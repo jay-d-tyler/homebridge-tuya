@@ -1,6 +1,13 @@
 export declare const PLATFORM_NAME = "Tuya";
 export declare const PLUGIN_NAME = "@jay-d-tyler/homebridge-tuya";
 /**
+ * Supported Tuya app platforms.
+ * Smart Life is the most widely used Tuya-based app globally.
+ * Each app operates on the same Tuya Cloud but with separate user/device data.
+ */
+export declare const APP_SCHEMAS: Record<string, string>;
+export type AppType = 'smartlife' | 'tuyasmart';
+/**
  * Tuya Open API base URLs per data center region.
  */
 export declare const TUYA_API_REGIONS: Record<string, string>;

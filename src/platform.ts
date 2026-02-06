@@ -7,7 +7,6 @@ import {
   DynamicPlatformPlugin,
   Logger,
   PlatformAccessory,
-  PlatformConfig,
   Service,
   Characteristic,
 } from 'homebridge';

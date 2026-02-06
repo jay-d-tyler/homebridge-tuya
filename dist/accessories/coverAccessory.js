@@ -1,6 +1,7 @@
 'use strict';
 import { BaseAccessory } from './baseAccessory.js';
 export class CoverAccessory extends BaseAccessory {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     service;
     positionCode;
     controlCode;
@@ -48,14 +49,19 @@ export class CoverAccessory extends BaseAccessory {
             const value = this.getStatusValue(this.positionCode);
             return typeof value === 'number' ? value : 0;
         });
-        char.onSet((value) => {
+        char.onSet(async (value) => {
             // Clamp to valid range
             const position = Math.max(0, Math.min(100, value));
-            this.platform.tuyaApi.sendCommands(this.device.id, [
-                { code: this.positionCode, value: position },
-            ]).catch((err) => {
-                this.platform.log.error(`[${this.device.name}] Failed to set target position: ${err.message}`);
-            });
+            try {
+                await this.platform.tuyaApi.sendCommands(this.device.id, [
+                    { code: this.positionCode, value: position },
+                ]);
+            }
+            catch (err) {
+                const message = err instanceof Error ? err.message : String(err);
+                this.platform.log.error(`[${this.device.name}] Failed to set target position: ${message}`);
+                throw err;
+            }
         });
     }
     setupCurrentPosition() {

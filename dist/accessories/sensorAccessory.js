@@ -1,7 +1,9 @@
 'use strict';
 import { BaseAccessory } from './baseAccessory.js';
 export class SensorAccessory extends BaseAccessory {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     primaryService;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     additionalServices = [];
     constructor(platform, accessory, device) {
         super(platform, accessory, device);

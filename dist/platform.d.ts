@@ -16,6 +16,7 @@ export declare class TuyaPlatform extends EventEmitter implements DynamicPlatfor
     tuyaApi: TuyaApi;
     private tuyaMqtt;
     private pollingInterval;
+    private isPolling;
     private isShuttingDown;
     constructor(log: Logger, config: TuyaSmartPlatformConfig, api: API);
     /**

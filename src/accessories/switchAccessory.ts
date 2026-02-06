@@ -6,6 +6,7 @@ import type { TuyaDevice, TuyaAccessoryContext } from '../types.js';
 import { BaseAccessory } from './baseAccessory.js';
 
 export class SwitchAccessory extends BaseAccessory {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private services: any[] = [];
 
   constructor(

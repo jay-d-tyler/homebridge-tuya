@@ -12,6 +12,11 @@ export declare abstract class BaseAccessory {
      */
     protected getStatusValue(code: string): string | number | boolean | undefined;
     /**
+     * Find the first supported status code from a list of candidates.
+     * Returns the first code that has a value in the status cache.
+     */
+    protected findSupportedCode(codes: string[]): string | undefined;
+    /**
      * Update status cache and handle the update
      */
     protected updateStatus(statuses: TuyaDeviceStatus[]): void;

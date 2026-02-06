@@ -1,6 +1,7 @@
 'use strict';
 import { BaseAccessory } from './baseAccessory.js';
 export class LightAccessory extends BaseAccessory {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     service;
     constructor(platform, accessory, device) {
         super(platform, accessory, device);
@@ -21,6 +22,31 @@ export class LightAccessory extends BaseAccessory {
         // Saturation characteristic
         this.setupSaturationCharacteristic();
     }
+    /**
+     * Convert Tuya brightness (10-1000) to HomeKit brightness (0-100)
+     */
+    brightnessFromTuya(value) {
+        return Math.round(((value - 10) / 990) * 100);
+    }
+    /**
+     * Convert HomeKit brightness (0-100) to Tuya brightness (10-1000)
+     */
+    brightnessToTuya(value) {
+        return Math.round((value / 100) * 990 + 10);
+    }
+    /**
+     * Convert Tuya color temperature (0-1000) to HomeKit mired (140-500)
+     */
+    colorTempFromTuya(value) {
+        return 140 + (value / 1000) * 360;
+    }
+    /**
+     * Convert HomeKit color temperature mired (140-500) to Tuya (0-1000)
+     */
+    colorTempToTuya(value) {
+        const tuyaValue = Math.round(((value - 140) / 360) * 1000);
+        return Math.max(0, Math.min(1000, tuyaValue));
+    }
     setupOnCharacteristic() {
         const onCode = this.findSupportedCode(['switch_led', 'switch_1']);
         if (!onCode) {
@@ -31,12 +57,17 @@ export class LightAccessory extends BaseAccessory {
         char.onGet(() => {
             return !!this.getStatusValue(onCode);
         });
-        char.onSet((value) => {
-            this.platform.tuyaApi.sendCommands(this.device.id, [
-                { code: onCode, value },
-            ]).catch((err) => {
-                this.platform.log.error(`[${this.device.name}] Failed to set on/off: ${err.message}`);
-            });
+        char.onSet(async (value) => {
+            try {
+                await this.platform.tuyaApi.sendCommands(this.device.id, [
+                    { code: onCode, value },
+                ]);
+            }
+            catch (err) {
+                const message = err instanceof Error ? err.message : String(err);
+                this.platform.log.error(`[${this.device.name}] Failed to set on/off: ${message}`);
+                throw err;
+            }
         });
     }
     setupBrightnessCharacteristic() {
@@ -52,17 +83,20 @@ export class LightAccessory extends BaseAccessory {
             const value = this.getStatusValue(brightnessCode);
             if (typeof value !== 'number')
                 return 0;
-            // Tuya 10-1000 → HomeKit 0-100
-            return Math.round(((value - 10) / 990) * 100);
+            return this.brightnessFromTuya(value);
         });
-        char.onSet((value) => {
-            // HomeKit 0-100 → Tuya 10-1000
-            const tuyaValue = Math.round((value / 100) * 990 + 10);
-            this.platform.tuyaApi.sendCommands(this.device.id, [
-                { code: brightnessCode, value: tuyaValue },
-            ]).catch((err) => {
-                this.platform.log.error(`[${this.device.name}] Failed to set brightness: ${err.message}`);
-            });
+        char.onSet(async (value) => {
+            try {
+                const tuyaValue = this.brightnessToTuya(value);
+                await this.platform.tuyaApi.sendCommands(this.device.id, [
+                    { code: brightnessCode, value: tuyaValue },
+                ]);
+            }
+            catch (err) {
+                const message = err instanceof Error ? err.message : String(err);
+                this.platform.log.error(`[${this.device.name}] Failed to set brightness: ${message}`);
+                throw err;
+            }
         });
     }
     setupColorTemperatureCharacteristic() {
@@ -75,17 +109,20 @@ export class LightAccessory extends BaseAccessory {
             const value = this.getStatusValue(tempCode);
             if (typeof value !== 'number')
                 return 250;
-            // Tuya 0-1000 → HomeKit 140-500 mired
-            return 140 + (value / 1000) * 360;
+            return this.colorTempFromTuya(value);
         });
-        char.onSet((value) => {
-            // HomeKit 140-500 mired → Tuya 0-1000
-            const tuyaValue = Math.round(((value - 140) / 360) * 1000);
-            this.platform.tuyaApi.sendCommands(this.device.id, [
-                { code: tempCode, value: Math.max(0, Math.min(1000, tuyaValue)) },
-            ]).catch((err) => {
-                this.platform.log.error(`[${this.device.name}] Failed to set color temperature: ${err.message}`);
-            });
+        char.onSet(async (value) => {
+            try {
+                const tuyaValue = this.colorTempToTuya(value);
+                await this.platform.tuyaApi.sendCommands(this.device.id, [
+                    { code: tempCode, value: tuyaValue },
+                ]);
+            }
+            catch (err) {
+                const message = err instanceof Error ? err.message : String(err);
+                this.platform.log.error(`[${this.device.name}] Failed to set color temperature: ${message}`);
+                throw err;
+            }
         });
     }
     setupHueCharacteristic() {
@@ -111,25 +148,30 @@ export class LightAccessory extends BaseAccessory {
                 return 0;
             }
         });
-        char.onSet((value) => {
-            const currentColour = this.getStatusValue(colourCode);
-            let colourData = {};
+        char.onSet(async (value) => {
             try {
-                if (currentColour) {
-                    colourData = typeof currentColour === 'string'
-                        ? JSON.parse(currentColour)
-                        : currentColour;
+                const currentColour = this.getStatusValue(colourCode);
+                let colourData = {};
+                try {
+                    if (currentColour) {
+                        colourData = typeof currentColour === 'string'
+                            ? JSON.parse(currentColour)
+                            : currentColour;
+                    }
                 }
+                catch {
+                    // Use default
+                }
+                colourData.h = value;
+                await this.platform.tuyaApi.sendCommands(this.device.id, [
+                    { code: colourCode, value: JSON.stringify(colourData) },
+                ]);
             }
-            catch {
-                // Use default
+            catch (err) {
+                const message = err instanceof Error ? err.message : String(err);
+                this.platform.log.error(`[${this.device.name}] Failed to set hue: ${message}`);
+                throw err;
             }
-            colourData.h = value;
-            this.platform.tuyaApi.sendCommands(this.device.id, [
-                { code: colourCode, value: JSON.stringify(colourData) },
-            ]).catch((err) => {
-                this.platform.log.error(`[${this.device.name}] Failed to set hue: ${err.message}`);
-            });
         });
     }
     setupSaturationCharacteristic() {
@@ -158,38 +200,32 @@ export class LightAccessory extends BaseAccessory {
                 return 0;
             }
         });
-        char.onSet((value) => {
-            const currentColour = this.getStatusValue(colourCode);
-            let colourData = {};
+        char.onSet(async (value) => {
             try {
-                if (currentColour) {
-                    colourData = typeof currentColour === 'string'
-                        ? JSON.parse(currentColour)
-                        : currentColour;
+                const currentColour = this.getStatusValue(colourCode);
+                let colourData = {};
+                try {
+                    if (currentColour) {
+                        colourData = typeof currentColour === 'string'
+                            ? JSON.parse(currentColour)
+                            : currentColour;
+                    }
                 }
+                catch {
+                    // Use default
+                }
+                // HomeKit 0-100 → Tuya 0-1000
+                colourData.s = Math.round((value / 100) * 1000);
+                await this.platform.tuyaApi.sendCommands(this.device.id, [
+                    { code: colourCode, value: JSON.stringify(colourData) },
+                ]);
             }
-            catch {
-                // Use default
+            catch (err) {
+                const message = err instanceof Error ? err.message : String(err);
+                this.platform.log.error(`[${this.device.name}] Failed to set saturation: ${message}`);
+                throw err;
             }
-            // HomeKit 0-100 → Tuya 0-1000
-            colourData.s = Math.round((value / 100) * 1000);
-            this.platform.tuyaApi.sendCommands(this.device.id, [
-                { code: colourCode, value: JSON.stringify(colourData) },
-            ]).catch((err) => {
-                this.platform.log.error(`[${this.device.name}] Failed to set saturation: ${err.message}`);
-            });
         });
-    }
-    /**
-     * Find the first supported code from an array
-     */
-    findSupportedCode(codes) {
-        for (const code of codes) {
-            if (this.getStatusValue(code) !== undefined) {
-                return code;
-            }
-        }
-        return undefined;
     }
     handleStatusUpdate() {
         // Update all characteristics from cache
@@ -204,7 +240,7 @@ export class LightAccessory extends BaseAccessory {
         if (brightnessCode !== undefined) {
             const value = this.getStatusValue(brightnessCode);
             if (typeof value === 'number') {
-                const brightness = Math.round(((value - 10) / 990) * 100);
+                const brightness = this.brightnessFromTuya(value);
                 this.service.updateCharacteristic(this.platform.Characteristic.Brightness, brightness);
             }
         }
@@ -212,7 +248,7 @@ export class LightAccessory extends BaseAccessory {
         if (tempCode !== undefined) {
             const value = this.getStatusValue(tempCode);
             if (typeof value === 'number') {
-                const temp = 140 + (value / 1000) * 360;
+                const temp = this.colorTempFromTuya(value);
                 this.service.updateCharacteristic(this.platform.Characteristic.ColorTemperature, temp);
             }
         }
