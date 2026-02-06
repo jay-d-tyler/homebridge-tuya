@@ -1,7 +1,7 @@
 {
   "name": "@jay-d-tyler/homebridge-tuya",
   "displayName": "Tuya",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Homebridge plugin for Smart Life and Tuya Smart devices with real-time MQTT updates",
   "license": "Apache-2.0",
   "type": "module",
