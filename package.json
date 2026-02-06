@@ -1,0 +1,75 @@
+{
+  "name": "@jay-d-tyler/homebridge-tuya",
+  "version": "1.0.0",
+  "description": "Homebridge plugin for Smart Life and Tuya Smart devices with real-time MQTT updates",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "engines": {
+    "homebridge": "^1.8.0 || ^2.0.0-beta.0",
+    "node": ">=20"
+  },
+  "keywords": [
+    "homebridge-plugin",
+    "homebridge",
+    "plugin",
+    "smart-life",
+    "smartlife",
+    "tuya",
+    "tuya-smart",
+    "apple-homekit",
+    "smart-home",
+    "iot",
+    "homekit"
+  ],
+  "homebridge": {
+    "pluginAlias": "Tuya",
+    "pluginType": "platform",
+    "platforms": [
+      {
+        "name": "Tuya",
+        "platform": "Tuya"
+      }
+    ]
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jay-d-tyler/homebridge-tuya.git"
+  },
+  "bugs": {
+    "url": "https://github.com/jay-d-tyler/homebridge-tuya/issues"
+  },
+  "author": "Jay D. Tyler",
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist",
+    "config.schema.json",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "lint": "eslint src",
+    "test": "node --experimental-vm-modules node_modules/.bin/jest",
+    "test:coverage": "node --experimental-vm-modules node_modules/.bin/jest --coverage",
+    "watch": "npm run build -- --watch",
+    "prepublishOnly": "npm run lint && npm run build"
+  },
+  "dependencies": {
+    "axios": "^1.7.0",
+    "axios-retry": "^4.4.0",
+    "mqtt": "^5.10.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@typescript-eslint/eslint-plugin": "^8.0.0",
+    "@typescript-eslint/parser": "^8.0.0",
+    "eslint": "^8.57.0",
+    "homebridge": "^2.0.0-beta.0",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.2.0",
+    "typescript": "^5.6.0"
+  }
+}

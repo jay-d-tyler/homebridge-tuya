@@ -1,0 +1,107 @@
+'use strict';
+import { BaseAccessory } from './baseAccessory.js';
+export class CoverAccessory extends BaseAccessory {
+    service;
+    positionCode;
+    controlCode;
+    constructor(platform, accessory, device) {
+        super(platform, accessory, device);
+        // Find the position control code
+        this.positionCode = this.findPositionCode();
+        this.controlCode = this.findControlCode();
+        if (!this.positionCode) {
+            platform.log.warn(`[${device.name}] No position control code found`);
+            return;
+        }
+        this.service =
+            accessory.getService(platform.Service.WindowCovering) ||
+                accessory.addService(platform.Service.WindowCovering);
+        this.service.setCharacteristic(platform.Characteristic.Name, device.name);
+        this.setupTargetPosition();
+        this.setupCurrentPosition();
+        this.setupPositionState();
+    }
+    /**
+     * Find the position control code
+     */
+    findPositionCode() {
+        if (this.getStatusValue('percent_control') !== undefined) {
+            return 'percent_control';
+        }
+        if (this.getStatusValue('position') !== undefined) {
+            return 'position';
+        }
+        return '';
+    }
+    /**
+     * Find the control code (open/close/stop)
+     */
+    findControlCode() {
+        if (this.getStatusValue('control') !== undefined) {
+            return 'control';
+        }
+        return undefined;
+    }
+    setupTargetPosition() {
+        const char = this.service.getCharacteristic(this.platform.Characteristic.TargetPosition) || this.service.addCharacteristic(this.platform.Characteristic.TargetPosition);
+        char.onGet(() => {
+            const value = this.getStatusValue(this.positionCode);
+            return typeof value === 'number' ? value : 0;
+        });
+        char.onSet((value) => {
+            // Clamp to valid range
+            const position = Math.max(0, Math.min(100, value));
+            this.platform.tuyaApi.sendCommands(this.device.id, [
+                { code: this.positionCode, value: position },
+            ]).catch((err) => {
+                this.platform.log.error(`[${this.device.name}] Failed to set target position: ${err.message}`);
+            });
+        });
+    }
+    setupCurrentPosition() {
+        const char = this.service.getCharacteristic(this.platform.Characteristic.CurrentPosition) || this.service.addCharacteristic(this.platform.Characteristic.CurrentPosition);
+        char.onGet(() => {
+            const value = this.getStatusValue(this.positionCode);
+            return typeof value === 'number' ? value : 0;
+        });
+    }
+    setupPositionState() {
+        const char = this.service.getCharacteristic(this.platform.Characteristic.PositionState) || this.service.addCharacteristic(this.platform.Characteristic.PositionState);
+        char.onGet(() => {
+            if (!this.controlCode) {
+                // If no control code, derive from position change (assume STOPPED by default)
+                return this.platform.Characteristic.PositionState.STOPPED;
+            }
+            const control = this.getStatusValue(this.controlCode);
+            if (control === 'open') {
+                return this.platform.Characteristic.PositionState.INCREASING;
+            }
+            else if (control === 'close') {
+                return this.platform.Characteristic.PositionState.DECREASING;
+            }
+            else {
+                return this.platform.Characteristic.PositionState.STOPPED;
+            }
+        });
+    }
+    handleStatusUpdate() {
+        // Update target position
+        const position = this.getStatusValue(this.positionCode);
+        if (typeof position === 'number') {
+            this.service.updateCharacteristic(this.platform.Characteristic.TargetPosition, position);
+            this.service.updateCharacteristic(this.platform.Characteristic.CurrentPosition, position);
+        }
+        // Update position state
+        if (this.controlCode) {
+            const control = this.getStatusValue(this.controlCode);
+            let state = this.platform.Characteristic.PositionState.STOPPED;
+            if (control === 'open') {
+                state = this.platform.Characteristic.PositionState.INCREASING;
+            }
+            else if (control === 'close') {
+                state = this.platform.Characteristic.PositionState.DECREASING;
+            }
+            this.service.updateCharacteristic(this.platform.Characteristic.PositionState, state);
+        }
+    }
+}

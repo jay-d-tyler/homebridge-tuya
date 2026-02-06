@@ -1,0 +1,162 @@
+{
+  "pluginAlias": "Tuya",
+  "pluginType": "platform",
+  "singular": true,
+  "headerDisplay": "Connect your Smart Life / Tuya Smart devices to HomeKit. Requires a [Tuya IoT Platform](https://iot.tuya.com) Cloud Project linked to your Smart Life or Tuya Smart app account.",
+  "footerDisplay": "For help, see the [README](https://github.com/jay-d-tyler/homebridge-tuya#readme).",
+  "schema": {
+    "type": "object",
+    "required": ["name", "appType", "accessId", "accessSecret", "region", "userId"],
+    "properties": {
+      "name": {
+        "type": "string",
+        "title": "Platform Name",
+        "default": "Tuya"
+      },
+      "appType": {
+        "type": "string",
+        "title": "App",
+        "description": "Which app do you use to manage your devices? Smart Life is the most common. Your Tuya IoT Cloud Project must be linked to the same app.",
+        "default": "smartlife",
+        "oneOf": [
+          { "title": "Smart Life", "enum": ["smartlife"] },
+          { "title": "Tuya Smart", "enum": ["tuyasmart"] }
+        ]
+      },
+      "accessId": {
+        "type": "string",
+        "title": "Access ID",
+        "description": "Your Tuya IoT Platform Cloud Project Access ID (also called Client ID).",
+        "placeholder": "e.g. p9axw8fqr..."
+      },
+      "accessSecret": {
+        "type": "string",
+        "title": "Access Secret",
+        "description": "Your Tuya IoT Platform Cloud Project Access Secret (also called Client Secret).",
+        "placeholder": "e.g. 3b4c5d6e..."
+      },
+      "region": {
+        "type": "string",
+        "title": "Data Center Region",
+        "description": "Must match the data center selected in your Tuya IoT Platform Cloud Project.",
+        "default": "us",
+        "oneOf": [
+          { "title": "Western America", "enum": ["us"] },
+          { "title": "Central Europe", "enum": ["eu"] },
+          { "title": "Western Europe", "enum": ["weaz"] },
+          { "title": "Eastern America", "enum": ["ueaz"] },
+          { "title": "India", "enum": ["in"] },
+          { "title": "China", "enum": ["cn"] }
+        ]
+      },
+      "userId": {
+        "type": "string",
+        "title": "User ID",
+        "description": "Your Tuya app User ID. In the Smart Life app: Profile → Settings → Account and Security → UID.",
+        "placeholder": "e.g. az16..."
+      },
+      "pollingInterval": {
+        "type": "integer",
+        "title": "Polling Interval (ms)",
+        "description": "Fallback polling interval in milliseconds when MQTT is unavailable. Minimum 30000 (30 seconds).",
+        "default": 60000,
+        "minimum": 30000,
+        "maximum": 300000
+      },
+      "enableMqtt": {
+        "type": "boolean",
+        "title": "Enable MQTT Real-time Updates",
+        "description": "Use MQTT for instant device state updates instead of polling. Requires 'Device Status Notification' service enabled in your Tuya Cloud Project.",
+        "default": true
+      },
+      "debug": {
+        "type": "boolean",
+        "title": "Debug Logging",
+        "description": "Enable verbose debug logging for troubleshooting.",
+        "default": false
+      },
+      "deviceOverrides": {
+        "type": "array",
+        "title": "Device Overrides",
+        "description": "Override the auto-detected device type or exclude specific devices.",
+        "items": {
+          "type": "object",
+          "required": ["deviceId"],
+          "properties": {
+            "deviceId": {
+              "type": "string",
+              "title": "Device ID"
+            },
+            "name": {
+              "type": "string",
+              "title": "Custom Name"
+            },
+            "deviceType": {
+              "type": "string",
+              "title": "Device Type Override",
+              "oneOf": [
+                { "title": "Auto-detect", "enum": ["auto"] },
+                { "title": "Light", "enum": ["light"] },
+                { "title": "Switch", "enum": ["switch"] },
+                { "title": "Outlet", "enum": ["outlet"] },
+                { "title": "Fan", "enum": ["fan"] },
+                { "title": "Cover", "enum": ["cover"] },
+                { "title": "Motion Sensor", "enum": ["motion_sensor"] },
+                { "title": "Contact Sensor", "enum": ["contact_sensor"] },
+                { "title": "Temperature Sensor", "enum": ["temperature_sensor"] },
+                { "title": "Humidity Sensor", "enum": ["humidity_sensor"] }
+              ],
+              "default": "auto"
+            },
+            "exclude": {
+              "type": "boolean",
+              "title": "Exclude Device",
+              "default": false
+            }
+          }
+        }
+      }
+    }
+  },
+  "layout": [
+    {
+      "type": "fieldset",
+      "title": "Smart Life / Tuya Cloud Credentials",
+      "items": [
+        "name",
+        "appType",
+        "accessId",
+        "accessSecret",
+        "region",
+        "userId"
+      ]
+    },
+    {
+      "type": "fieldset",
+      "title": "Advanced Settings",
+      "expandable": true,
+      "items": [
+        "pollingInterval",
+        "enableMqtt",
+        "debug"
+      ]
+    },
+    {
+      "type": "fieldset",
+      "title": "Device Overrides",
+      "expandable": true,
+      "items": [
+        {
+          "key": "deviceOverrides",
+          "type": "array",
+          "items": [
+            "deviceOverrides[].deviceId",
+            "deviceOverrides[].name",
+            "deviceOverrides[].deviceType",
+            "deviceOverrides[].exclude"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+'use strict';
+import { BaseAccessory } from './baseAccessory.js';
+export class SwitchAccessory extends BaseAccessory {
+    services = [];
+    constructor(platform, accessory, device) {
+        super(platform, accessory, device);
+        const context = accessory.context;
+        const deviceType = context.deviceType;
+        // Detect multi-gang switches
+        const switchCodes = this.getSwitchCodes();
+        if (switchCodes.length === 0) {
+            platform.log.warn(`[${device.name}] No switch codes found`);
+            return;
+        }
+        if (switchCodes.length === 1) {
+            // Single switch
+            this.setupSingleSwitch(switchCodes[0], deviceType);
+        }
+        else {
+            // Multi-gang switch
+            this.setupMultiGangSwitch(switchCodes, deviceType);
+        }
+    }
+    /**
+     * Get all supported switch codes
+     */
+    getSwitchCodes() {
+        const codes = [];
+        for (let i = 1; i <= 6; i++) {
+            const code = `switch_${i}`;
+            if (this.getStatusValue(code) !== undefined) {
+                codes.push(code);
+            }
+        }
+        return codes;
+    }
+    /**
+     * Setup single switch with one service
+     */
+    setupSingleSwitch(code, deviceType) {
+        const serviceType = deviceType === 'outlet'
+            ? this.platform.Service.Outlet
+            : this.platform.Service.Switch;
+        const service = this.accessory.getService(serviceType) ||
+            this.accessory.addService(serviceType);
+        service.setCharacteristic(this.platform.Characteristic.Name, this.device.name);
+        const onChar = service.getCharacteristic(this.platform.Characteristic.On) ||
+            service.addCharacteristic(this.platform.Characteristic.On);
+        onChar.onGet(() => {
+            return !!this.getStatusValue(code);
+        });
+        onChar.onSet((value) => {
+            this.platform.tuyaApi.sendCommands(this.device.id, [
+                { code, value: !!value },
+            ]).catch((err) => {
+                this.platform.log.error(`[${this.device.name}] Failed to set ${code}: ${err.message}`);
+            });
+        });
+        this.services.push(service);
+    }
+    /**
+     * Setup multi-gang switch with multiple services
+     */
+    setupMultiGangSwitch(codes, deviceType) {
+        const serviceType = deviceType === 'outlet'
+            ? this.platform.Service.Outlet
+            : this.platform.Service.Switch;
+        for (let i = 0; i < codes.length; i++) {
+            const code = codes[i];
+            const subtype = `switch_${i + 1}`;
+            let service = this.accessory.getServiceById(serviceType, subtype);
+            if (!service) {
+                service = this.accessory.addService(serviceType, undefined, subtype);
+            }
+            service.setCharacteristic(this.platform.Characteristic.Name, `${this.device.name} ${i + 1}`);
+            const onChar = service.getCharacteristic(this.platform.Characteristic.On) ||
+                service.addCharacteristic(this.platform.Characteristic.On);
+            onChar.onGet(() => {
+                return !!this.getStatusValue(code);
+            });
+            onChar.onSet((value) => {
+                this.platform.tuyaApi.sendCommands(this.device.id, [
+                    { code, value: !!value },
+                ]).catch((err) => {
+                    this.platform.log.error(`[${this.device.name}] Failed to set ${code}: ${err.message}`);
+                });
+            });
+            this.services.push(service);
+        }
+    }
+    handleStatusUpdate() {
+        // Update all switch services
+        const switchCodes = this.getSwitchCodes();
+        for (let i = 0; i < switchCodes.length && i < this.services.length; i++) {
+            const code = switchCodes[i];
+            const service = this.services[i];
+            const isOn = !!this.getStatusValue(code);
+            service.updateCharacteristic(this.platform.Characteristic.On, isOn);
+        }
+    }
+}
